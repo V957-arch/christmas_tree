@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#070817">
+<title>星河圣诞夜</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:Georgia,"Songti SC","Noto Serif SC",serif;color:#f8edda;background:#070817}
+.scene{position:relative;width:100%;height:100%;min-height:560px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 46%,#20204a 0%,#10152d 42%,#070817 78%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.aurora{position:absolute;inset:-20%;z-index:0;opacity:.38;filter:blur(36px);background:conic-gradient(from 190deg at 50% 40%,transparent 0deg,#174d68 48deg,transparent 105deg,#56336d 180deg,transparent 245deg,#1c655e 310deg,transparent 360deg);animation:aurora 18s ease-in-out infinite alternate}
+@keyframes aurora{to{transform:rotate(18deg) scale(1.16);opacity:.55}}
+.copy{position:absolute;z-index:2;top:7.5%;left:0;right:0;text-align:center;padding:0 18px;pointer-events:none}
+.kicker{font-family:Georgia,serif;font-size:10px;letter-spacing:7px;color:#c9b9e9;text-shadow:0 0 15px #b89cff}
+h1{font-weight:400;font-size:clamp(27px,8vw,39px);letter-spacing:5px;margin:14px 0 9px;text-shadow:0 0 28px rgba(207,177,255,.65)}
+.subtitle{font-size:12px;letter-spacing:3px;color:#c6c0db}
+.bottom{position:absolute;z-index:2;bottom:6.5%;left:0;right:0;text-align:center;pointer-events:none}
+.status{font-size:12px;letter-spacing:3px;color:#e9d8ff;text-shadow:0 0 15px #a78bfa}
+.hint{font-size:10px;color:#9b9ab8;margin-top:12px;letter-spacing:2px}
+.replay{pointer-events:auto;margin-top:19px;border:1px solid rgba(218,193,255,.48);border-radius:30px;background:linear-gradient(120deg,rgba(135,91,190,.18),rgba(82,158,177,.12));color:#f4eaff;padding:10px 25px;font-family:inherit;font-size:12px;letter-spacing:3px;box-shadow:0 0 24px rgba(161,119,255,.13);backdrop-filter:blur(10px)}
+.replay:active{transform:scale(.97)}
+</style>
+</head>
+<body>
+<div class="scene">
+ <div class="aurora"></div>
+ <div class="copy">
+  <div class="kicker">A LITTLE CHRISTMAS MAGIC</div>
+  <h1>星河为你，点亮冬夜</h1>
+  <div class="subtitle">请收下这份来自冬日的魔法</div>
+ </div>
+ <canvas id="sky"></canvas>
+ <div class="bottom">
+  <div class="status" id="status">星尘正在汇聚……</div>
+  <div class="hint">愿所有美好，都在这个冬夜悄然发生</div>
+  <button class="replay" id="replay">再次施放魔法 ✧</button>
+ </div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('sky'),g=c.getContext('2d'),status=document.getElementById('status'),btn=document.getElementById('replay');
+let W,H,D,progress=0,angle=0,done=false,last=0,particles=[],snow=[],sparkles=[];
+const R=(a,b)=>a+Math.random()*(b-a);
+function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0);
+ snow=Array.from({length:65},()=>({x:R(0,W),y:R(0,H),r:R(.5,2),v:R(10,30),a:R(.2,.8),d:R(-8,8)}));
+ sparkles=Array.from({length:95},()=>({x:R(0,W),y:R(0,H),r:R(.5,2),p:R(0,7),a:R(.2,.9)}));
+}
+function burst(x,y,n,color){for(let i=0;i<n;i++){let a=R(0,Math.PI*2),v=R(18,100);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.6,1.8),max:1.8,r:R(.7,2.5),color});}}
+function drawStar(x,y,r,rot,alpha=1){g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=alpha;g.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2? r*.34:r;let xx=Math.cos(a)*rr,yy=Math.sin(a)*rr;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.closePath();g.fillStyle='#fff1c7';g.shadowColor='#d8b5ff';g.shadowBlur=22;g.fill();g.restore();g.globalAlpha=1}
+function tree(p,t){
+ const cx=W/2,cy=H*.535,scale=done?(.32+.68*Math.abs(Math.cos(angle))):1;
+ g.save();g.translate(cx,cy);g.scale(scale,1);g.translate(done?Math.sin(angle)*W*.014:0,0);
+ // ethereal light column
+ let glow=g.createRadialGradient(0,0,5,0,0,W*.34);glow.addColorStop(0,'rgba(132,105,219,.20)');glow.addColorStop(1,'rgba(78,184,181,0)');
+ g.fillStyle=glow;g.beginPath();g.ellipse(0,0,W*.34,H*.38,0,0,Math.PI*2);g.fill();
+ // trunk
+ g.fillStyle='#725044';g.fillRect(-W*.018,H*.12,W*.036,H*.16);
+ // layered luminous boughs
+ for(let i=0;i<15;i++){let q=(i+1)/16;if(p<q)continue;let y=-H*.275+q*H*.53,half=W*.30*q,reach=Math.min(1,(p-q)*17+.15);
+  g.beginPath();g.moveTo(0,y-H*.03);g.quadraticCurveTo(-half*.5,y-H*.02,-half*reach,y+H*.055);g.quadraticCurveTo(-half*.34,y+H*.04,0,y+H*.02);g.quadraticCurveTo(half*.34,y+H*.04,half*reach,y+H*.055);g.quadraticCurveTo(half*.5,y-H*.02,0,y-H*.03);
+  let gr=g.createLinearGradient(-half,y,half,y);gr.addColorStop(0,'#123e48');gr.addColorStop(.48,i%2?'#277b70':'#236c67');gr.addColorStop(1,'#182f50');g.fillStyle=gr;g.shadowColor='#71d8c2';g.shadowBlur=9;g.fill();g.shadowBlur=0;
+  g.strokeStyle='rgba(187,255,232,.22)';g.lineWidth=1;g.stroke();
+ }
+ // spiralling ribbon
+ if(p>.15){g.beginPath();for(let i=0;i<=240;i++){let q=i/240;if(q>p)break;let y=-H*.25+q*H*.47,x=Math.sin(q*Math.PI*9)*W*.255*q;i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='rgba(255,220,166,.85)';g.lineWidth=1.5;g.shadowColor='#ffe5ac';g.shadowBlur=13;g.stroke();g.shadowBlur=0}
+ // ornaments and magical lights
+ for(let i=0;i<46;i++){let q=(i*0.618%1)*.88+.08;if(p<q)continue;let side=(i%2?1:-1),x=side*W*.275*q*(.28+((i*37)%71)/100),y=-H*.27+q*H*.52;let pulse=.45+.55*Math.sin(t/330+i*2.1);
+  g.beginPath();g.arc(x,y,1.2+(i%3)*.45,0,Math.PI*2);g.fillStyle=i%4===0?'#fff0bc':i%4===1?'#d5b5ff':'#a7f5e1';g.globalAlpha=pulse;g.shadowColor=g.fillStyle;g.shadowBlur=12;g.fill();g.globalAlpha=1;g.shadowBlur=0;
+ }
+ if(p>.98){let a=Math.min(1,(p-.98)*50);drawStar(0,-H*.292,17+Math.sin(t/250)*2, t/900,a)}
+ g.restore();
+ // magical orbit rings
+ if(p>.8){g.save();g.translate(cx,cy+H*.015);g.rotate(angle*.65);g.strokeStyle='rgba(201,176,255,.23)';g.lineWidth=1;g.setLineDash([2,8]);g.beginPath();g.ellipse(0,0,W*.34,H*.105,-.13,0,Math.PI*2);g.stroke();g.restore()}
+}
+function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;g.clearRect(0,0,W,H);
+ sparkles.forEach(s=>{g.globalAlpha=s.a*(.4+.6*Math.sin(now/650+s.p));g.fillStyle='#e9ddff';g.beginPath();g.arc(s.x,s.y,s.r,0,Math.PI*2);g.fill()});g.globalAlpha=1;
+ snow.forEach(s=>{s.y+=s.v*dt;s.x+=s.d*dt;if(s.y>H+5){s.y=-5;s.x=R(0,W)}g.globalAlpha=s.a;g.fillStyle='#e9f3ff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()});g.globalAlpha=1;
+ if(!done){progress=Math.min(1,progress+dt/8.5);if(progress>=1){done=true;status.textContent='魔法已完成 · 星河正在环绕';burst(W/2,H*.25,90,'#e9d4ff')}else status.textContent=progress<.35?'星尘正在汇聚……':progress<.72?'古老的魔法正在唤醒枝叶……':'星星即将为冬夜点亮……'}else angle+=dt*.78;
+ tree(progress,now);
+ particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=15*dt;p.life-=dt;g.globalAlpha=Math.max(0,p.life/p.max);g.fillStyle=p.color;g.shadowColor=p.color;g.shadowBlur=12;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;g.shadowBlur=0;
+ requestAnimationFrame(frame)}
+btn.onclick=()=>{progress=0;angle=0;done=false;particles=[];status.textContent='星尘正在汇聚……'};
+addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+})();
+</script>
+</body></html>
