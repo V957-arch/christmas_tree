@@ -1,88 +1,139 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#070817">
-<title>星河圣诞夜</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#030711">
+<title>THE CHRISTMAS ORBIT</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{font-family:Georgia,"Songti SC","Noto Serif SC",serif;color:#f8edda;background:#070817}
-.scene{position:relative;width:100%;height:100%;min-height:560px;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 46%,#20204a 0%,#10152d 42%,#070817 78%)}
-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1}
-.aurora{position:absolute;inset:-20%;z-index:0;opacity:.38;filter:blur(36px);background:conic-gradient(from 190deg at 50% 40%,transparent 0deg,#174d68 48deg,transparent 105deg,#56336d 180deg,transparent 245deg,#1c655e 310deg,transparent 360deg);animation:aurora 18s ease-in-out infinite alternate}
-@keyframes aurora{to{transform:rotate(18deg) scale(1.16);opacity:.55}}
-.copy{position:absolute;z-index:2;top:7.5%;left:0;right:0;text-align:center;padding:0 18px;pointer-events:none}
-.kicker{font-family:Georgia,serif;font-size:10px;letter-spacing:7px;color:#c9b9e9;text-shadow:0 0 15px #b89cff}
-h1{font-weight:400;font-size:clamp(27px,8vw,39px);letter-spacing:5px;margin:14px 0 9px;text-shadow:0 0 28px rgba(207,177,255,.65)}
-.subtitle{font-size:12px;letter-spacing:3px;color:#c6c0db}
-.bottom{position:absolute;z-index:2;bottom:6.5%;left:0;right:0;text-align:center;pointer-events:none}
-.status{font-size:12px;letter-spacing:3px;color:#e9d8ff;text-shadow:0 0 15px #a78bfa}
-.hint{font-size:10px;color:#9b9ab8;margin-top:12px;letter-spacing:2px}
-.replay{pointer-events:auto;margin-top:19px;border:1px solid rgba(218,193,255,.48);border-radius:30px;background:linear-gradient(120deg,rgba(135,91,190,.18),rgba(82,158,177,.12));color:#f4eaff;padding:10px 25px;font-family:inherit;font-size:12px;letter-spacing:3px;box-shadow:0 0 24px rgba(161,119,255,.13);backdrop-filter:blur(10px)}
-.replay:active{transform:scale(.97)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030711}
+body{font-family:Georgia,"Times New Roman","Songti SC",serif;color:#f4e8cb}
+#stage{position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#122b38 0%,#091522 38%,#030711 78%)}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(0,0,0,.42) 100%);z-index:2}
+header{position:absolute;z-index:3;top:7.5%;left:0;right:0;text-align:center;pointer-events:none}
+.eyebrow{font:10px/1.4 Arial,sans-serif;letter-spacing:7px;color:#c8b78c;opacity:.85}
+h1{font-weight:400;font-size:clamp(23px,6.5vw,34px);letter-spacing:5px;margin:13px 0 7px;color:#f6ebd3;text-shadow:0 2px 30px rgba(255,210,128,.25)}
+.sub{font:10px Arial,sans-serif;letter-spacing:3px;color:#9aafba}
+footer{position:absolute;z-index:3;bottom:5.5%;left:0;right:0;text-align:center;pointer-events:none}
+#status{font:10px Arial,sans-serif;letter-spacing:3px;color:#d9c79e;text-shadow:0 0 15px #d5a75c}
+#replay{pointer-events:auto;margin-top:17px;background:rgba(9,20,29,.45);border:1px solid rgba(219,190,127,.42);border-radius:30px;padding:10px 23px;color:#e9d7ae;font:10px Arial,sans-serif;letter-spacing:3px;backdrop-filter:blur(12px)}
+#replay:active{background:rgba(219,190,127,.16)}
 </style>
 </head>
 <body>
-<div class="scene">
- <div class="aurora"></div>
- <div class="copy">
-  <div class="kicker">A LITTLE CHRISTMAS MAGIC</div>
-  <h1>星河为你，点亮冬夜</h1>
-  <div class="subtitle">请收下这份来自冬日的魔法</div>
- </div>
- <canvas id="sky"></canvas>
- <div class="bottom">
-  <div class="status" id="status">星尘正在汇聚……</div>
-  <div class="hint">愿所有美好，都在这个冬夜悄然发生</div>
-  <button class="replay" id="replay">再次施放魔法 ✧</button>
- </div>
+<div id="stage">
+<canvas id="c"></canvas><div class="vignette"></div>
+<header><div class="eyebrow">A WINTER DREAM</div><h1>星河圣诞夜</h1><div class="sub">A MOMENT OF MAGIC</div></header>
+<footer><div id="status">星尘正在靠近……</div><button id="replay">重新唤醒魔法</button></footer>
 </div>
 <script>
 (()=>{
-const c=document.getElementById('sky'),g=c.getContext('2d'),status=document.getElementById('status'),btn=document.getElementById('replay');
-let W,H,D,progress=0,angle=0,done=false,last=0,particles=[],snow=[],sparkles=[];
-const R=(a,b)=>a+Math.random()*(b-a);
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;g.setTransform(D,0,0,D,0,0);
- snow=Array.from({length:65},()=>({x:R(0,W),y:R(0,H),r:R(.5,2),v:R(10,30),a:R(.2,.8),d:R(-8,8)}));
- sparkles=Array.from({length:95},()=>({x:R(0,W),y:R(0,H),r:R(.5,2),p:R(0,7),a:R(.2,.9)}));
+const canvas=document.getElementById('c'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
+let W,H,D,progress=0,rotation=0,complete=false,last=0,tree=[],dust=[],stars=[],snow=[],rings=[];
+const rand=(a,b)=>a+Math.random()*(b-a);
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*D;canvas.height=H*D;ctx.setTransform(D,0,0,D,0,0);
+ build();
+ stars=Array.from({length:180},()=>({x:rand(0,W),y:rand(0,H),r:rand(.35,1.35),a:rand(.15,.7),p:rand(0,7)}));
+ snow=Array.from({length:55},()=>({x:rand(0,W),y:rand(0,H),z:rand(.2,1),v:rand(8,25),r:rand(.5,1.7)}));
 }
-function burst(x,y,n,color){for(let i=0;i<n;i++){let a=R(0,Math.PI*2),v=R(18,100);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:R(.6,1.8),max:1.8,r:R(.7,2.5),color});}}
-function drawStar(x,y,r,rot,alpha=1){g.save();g.translate(x,y);g.rotate(rot);g.globalAlpha=alpha;g.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,rr=i%2? r*.34:r;let xx=Math.cos(a)*rr,yy=Math.sin(a)*rr;i?g.lineTo(xx,yy):g.moveTo(xx,yy)}g.closePath();g.fillStyle='#fff1c7';g.shadowColor='#d8b5ff';g.shadowBlur=22;g.fill();g.restore();g.globalAlpha=1}
-function tree(p,t){
- const cx=W/2,cy=H*.535,scale=done?(.32+.68*Math.abs(Math.cos(angle))):1;
- g.save();g.translate(cx,cy);g.scale(scale,1);g.translate(done?Math.sin(angle)*W*.014:0,0);
- // ethereal light column
- let glow=g.createRadialGradient(0,0,5,0,0,W*.34);glow.addColorStop(0,'rgba(132,105,219,.20)');glow.addColorStop(1,'rgba(78,184,181,0)');
- g.fillStyle=glow;g.beginPath();g.ellipse(0,0,W*.34,H*.38,0,0,Math.PI*2);g.fill();
- // trunk
- g.fillStyle='#725044';g.fillRect(-W*.018,H*.12,W*.036,H*.16);
- // layered luminous boughs
- for(let i=0;i<15;i++){let q=(i+1)/16;if(p<q)continue;let y=-H*.275+q*H*.53,half=W*.30*q,reach=Math.min(1,(p-q)*17+.15);
-  g.beginPath();g.moveTo(0,y-H*.03);g.quadraticCurveTo(-half*.5,y-H*.02,-half*reach,y+H*.055);g.quadraticCurveTo(-half*.34,y+H*.04,0,y+H*.02);g.quadraticCurveTo(half*.34,y+H*.04,half*reach,y+H*.055);g.quadraticCurveTo(half*.5,y-H*.02,0,y-H*.03);
-  let gr=g.createLinearGradient(-half,y,half,y);gr.addColorStop(0,'#123e48');gr.addColorStop(.48,i%2?'#277b70':'#236c67');gr.addColorStop(1,'#182f50');g.fillStyle=gr;g.shadowColor='#71d8c2';g.shadowBlur=9;g.fill();g.shadowBlur=0;
-  g.strokeStyle='rgba(187,255,232,.22)';g.lineWidth=1;g.stroke();
+function build(){
+ tree=[];
+ // A volumetric conifer: thousands of needles distributed over layered spiral branches.
+ const tiers=17;
+ for(let j=0;j<tiers;j++){
+  const t=(j+.35)/tiers, y=-2.55+t*5.0, radius=.12+t*1.23;
+  const count=100+Math.floor(t*90);
+  for(let i=0;i<count;i++){
+   const a=i/count*Math.PI*2+j*.83+rand(-.12,.12);
+   const rr=radius*rand(.48,1.04);
+   const x=Math.cos(a)*rr,z=Math.sin(a)*rr;
+   const len=rand(.10,.34)*(0.45+t*.65);
+   const spread=rand(-.17,.17);
+   tree.push({x,y:y+rand(-.12,.12),z,tx:x+Math.cos(a+spread)*len,ty:y-rand(.02,.20),tz:z+Math.sin(a+spread)*len,
+     reveal:Math.max(0,Math.min(1,t+rand(-.055,.055))),tone:rand(0,1),size:rand(.7,1.7)});
+  }
  }
- // spiralling ribbon
- if(p>.15){g.beginPath();for(let i=0;i<=240;i++){let q=i/240;if(q>p)break;let y=-H*.25+q*H*.47,x=Math.sin(q*Math.PI*9)*W*.255*q;i?g.lineTo(x,y):g.moveTo(x,y)}g.strokeStyle='rgba(255,220,166,.85)';g.lineWidth=1.5;g.shadowColor='#ffe5ac';g.shadowBlur=13;g.stroke();g.shadowBlur=0}
- // ornaments and magical lights
- for(let i=0;i<46;i++){let q=(i*0.618%1)*.88+.08;if(p<q)continue;let side=(i%2?1:-1),x=side*W*.275*q*(.28+((i*37)%71)/100),y=-H*.27+q*H*.52;let pulse=.45+.55*Math.sin(t/330+i*2.1);
-  g.beginPath();g.arc(x,y,1.2+(i%3)*.45,0,Math.PI*2);g.fillStyle=i%4===0?'#fff0bc':i%4===1?'#d5b5ff':'#a7f5e1';g.globalAlpha=pulse;g.shadowColor=g.fillStyle;g.shadowBlur=12;g.fill();g.globalAlpha=1;g.shadowBlur=0;
+ // spiral string lights and baubles
+ for(let i=0;i<360;i++){
+  const t=i/360,y=-2.48+t*4.85,r=.13+t*1.20,a=t*Math.PI*17;
+  tree.push({x:Math.cos(a)*r*1.015,y,z:Math.sin(a)*r*1.015,tx:0,ty:y,tz:0,reveal:t,light:true,size:rand(1.2,2.5),tone:rand(0,1)});
  }
- if(p>.98){let a=Math.min(1,(p-.98)*50);drawStar(0,-H*.292,17+Math.sin(t/250)*2, t/900,a)}
- g.restore();
- // magical orbit rings
- if(p>.8){g.save();g.translate(cx,cy+H*.015);g.rotate(angle*.65);g.strokeStyle='rgba(201,176,255,.23)';g.lineWidth=1;g.setLineDash([2,8]);g.beginPath();g.ellipse(0,0,W*.34,H*.105,-.13,0,Math.PI*2);g.stroke();g.restore()}
+ dust=Array.from({length:520},()=>({a:rand(0,Math.PI*2),r:rand(.2,2.3),y:rand(-2.9,2.8),speed:rand(.12,.5),size:rand(.5,2),phase:rand(0,7),color:Math.random()}));
+ rings=[{r:1.8,y:-.25,tilt:.38},{r:2.15,y:.65,tilt:-.32},{r:1.35,y:1.35,tilt:.55}];
 }
-function frame(now){let dt=Math.min(.04,(now-last)/1000||0);last=now;g.clearRect(0,0,W,H);
- sparkles.forEach(s=>{g.globalAlpha=s.a*(.4+.6*Math.sin(now/650+s.p));g.fillStyle='#e9ddff';g.beginPath();g.arc(s.x,s.y,s.r,0,Math.PI*2);g.fill()});g.globalAlpha=1;
- snow.forEach(s=>{s.y+=s.v*dt;s.x+=s.d*dt;if(s.y>H+5){s.y=-5;s.x=R(0,W)}g.globalAlpha=s.a;g.fillStyle='#e9f3ff';g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill()});g.globalAlpha=1;
- if(!done){progress=Math.min(1,progress+dt/8.5);if(progress>=1){done=true;status.textContent='魔法已完成 · 星河正在环绕';burst(W/2,H*.25,90,'#e9d4ff')}else status.textContent=progress<.35?'星尘正在汇聚……':progress<.72?'古老的魔法正在唤醒枝叶……':'星星即将为冬夜点亮……'}else angle+=dt*.78;
- tree(progress,now);
- particles=particles.filter(p=>p.life>0);particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=15*dt;p.life-=dt;g.globalAlpha=Math.max(0,p.life/p.max);g.fillStyle=p.color;g.shadowColor=p.color;g.shadowBlur=12;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill()});g.globalAlpha=1;g.shadowBlur=0;
- requestAnimationFrame(frame)}
-btn.onclick=()=>{progress=0;angle=0;done=false;particles=[];status.textContent='星尘正在汇聚……'};
-addEventListener('resize',resize);resize();requestAnimationFrame(frame);
+function project(x,y,z,rot){
+ const ca=Math.cos(rot),sa=Math.sin(rot),xx=x*ca-z*sa,zz=x*sa+z*ca;
+ const camera=7.6,scale=Math.min(W*.31,H*.235),f=camera/(camera+zz);
+ return {x:W/2+xx*scale*f,y:H*.51+(y+.05)*scale*f,z:zz,f};
+}
+function glow(x,y,r,color,alpha=1){
+ const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.globalAlpha=alpha;ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+}
+function drawStar(x,y,r,t){
+ ctx.save();ctx.translate(x,y);ctx.rotate(t*.15);glow(0,0,r*3,'rgba(255,218,143,.35)',1);
+ ctx.beginPath();for(let i=0;i<8;i++){let a=-Math.PI/2+i*Math.PI/4,rr=i%2?r*.22:r;i?ctx.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):ctx.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}
+ ctx.closePath();ctx.fillStyle='#fff0c5';ctx.shadowColor='#ffe0a0';ctx.shadowBlur=25;ctx.fill();ctx.restore();
+}
+function render(now){
+ const dt=Math.min(.04,(now-last)/1000||0);last=now;
+ ctx.clearRect(0,0,W,H);
+ // distant stars
+ stars.forEach(s=>{ctx.globalAlpha=s.a*(.55+.45*Math.sin(now/1000+s.p));ctx.fillStyle='#d8e7ec';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,7);ctx.fill()});ctx.globalAlpha=1;
+ // atmospheric halo
+ glow(W/2,H*.51,Math.min(W,H)*.43,'rgba(66,130,125,.13)');
+ // falling snow
+ snow.forEach(s=>{s.y+=s.v*dt*s.z;s.x+=Math.sin(now/1700+s.y*.01)*dt*5;if(s.y>H+5){s.y=-5;s.x=rand(0,W)}ctx.globalAlpha=.18+s.z*.48;ctx.fillStyle='#e5edf1';ctx.beginPath();ctx.arc(s.x,s.y,s.r*s.z,0,7);ctx.fill()});ctx.globalAlpha=1;
+ if(!complete){progress=Math.min(1,progress+dt/8.5);if(progress===1){complete=true;status.textContent='THE MAGIC IS ALIVE';}else status.textContent=progress<.35?'星尘正在汇聚……':progress<.72?'枝叶正在从光芒中生长……':'最后的星光即将点亮……';}
+ else {rotation+=dt*.48;}
+ const rot=complete?rotation:0;
+ // magical orbiting dust
+ dust.forEach((p,i)=>{
+  const a=p.a+now*.00016*p.speed,rr=p.r*(.8+.2*Math.sin(now*.0008+p.phase));
+  const q=project(Math.cos(a)*rr,p.y,Math.sin(a)*rr,rot);
+  ctx.globalAlpha=.2+.55*(.5+.5*Math.sin(now*.002+p.phase));ctx.fillStyle=p.color>.5?'#f2d59b':'#a8d9d0';
+  ctx.beginPath();ctx.arc(q.x,q.y,p.size*q.f,0,7);ctx.fill();
+ });ctx.globalAlpha=1;
+ // base shadow and ground halo
+ glow(W/2,H*.80,W*.29,'rgba(174,151,103,.12)');
+ // build branches in depth order
+ const visible=tree.filter(p=>p.reveal<=progress).map(p=>({p,q:project(p.x,p.y,p.z,rot)})).sort((a,b)=>b.q.z-a.q.z);
+ visible.forEach(({p,q})=>{
+  if(p.light){
+   const pulse=.55+.45*Math.sin(now*.004+p.y*9);
+   if(p.tz===0){glow(q.x,q.y,8*q.f,'rgba(255,209,121,.38)',pulse);ctx.fillStyle='#ffe3a6';ctx.globalAlpha=pulse;ctx.beginPath();ctx.arc(q.x,q.y,1.5*q.f,0,7);ctx.fill();ctx.globalAlpha=1}
+  }else{
+   const end=project(p.tx,p.ty,p.tz,rot);
+   ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(end.x,end.y);
+   const shade=Math.floor(38+p.tone*35);
+   ctx.strokeStyle=p.tone>.7?`rgba(75,150,112,.85)`:`rgba(17,${shade+55},${shade+29},.9)`;
+   ctx.lineWidth=p.size*q.f;ctx.lineCap='round';ctx.stroke();
+  }
+ });
+ // warm ornaments at selected points
+ for(let i=0;i<22;i++){
+  let t=(i+.5)/22,a=i*2.399+now*.00003,r=.14+t*1.17,y=-2.4+t*4.7;
+  let q=project(Math.cos(a)*r,y,Math.sin(a)*r,rot);
+  if(t>progress)continue;
+  glow(q.x,q.y,11*q.f,'rgba(255,190,91,.42)');
+  ctx.fillStyle=i%3===0?'#f7dca1':i%3===1?'#b8d8cb':'#c7a8d9';ctx.beginPath();ctx.arc(q.x,q.y,2.8*q.f,0,7);ctx.fill();
+ }
+ if(progress>.97){let top=project(0,-2.82,0,rot);drawStar(top.x,top.y,13,now)}
+ // delicate orbital ellipse, rendered in perspective
+ if(progress>.82){
+  rings.forEach((ring,k)=>{
+   ctx.beginPath();
+   for(let i=0;i<=180;i++){let a=i/180*Math.PI*2,x=Math.cos(a)*ring.r,z=Math.sin(a)*ring.r*.32,y=ring.y+Math.sin(a)*ring.r*ring.tilt*.23;
+    let q=project(x,y,z,rot);i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}
+   ctx.strokeStyle='rgba(214,190,143,.22)';ctx.lineWidth=1;ctx.setLineDash([2,7]);ctx.stroke();ctx.setLineDash([]);
+  });
+ }
+ requestAnimationFrame(render);
+}
+document.getElementById('replay').onclick=()=>{progress=0;rotation=0;complete=false;status.textContent='星尘正在靠近……'};
+addEventListener('resize',resize);resize();requestAnimationFrame(render);
 })();
 </script>
 </body></html>
